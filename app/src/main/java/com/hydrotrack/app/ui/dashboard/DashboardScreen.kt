@@ -78,8 +78,11 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(
-                                text = "HydroTrack",
-                                style = MaterialTheme.typography.titleLarge
+                                text = "BangLago by JLC Projects",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = DateTimeUtil.formatDate(DateTimeUtil.todayManila()),

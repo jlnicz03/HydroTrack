@@ -16,7 +16,7 @@ import com.hydrotrack.app.R
 
 object NotificationHelper {
     const val CHANNEL_ID = "hydrotrack_daily_reminders"
-    private const val CHANNEL_NAME = "HydroTrack Daily Care Reminders"
+    private const val CHANNEL_NAME = "BangLago Daily Care Reminders"
     private const val CHANNEL_DESCRIPTION = "Daily alerts for due hydroponic tasks and harvest-ready lettuce batches."
     private const val DAILY_NOTIFICATION_ID = 1001
     private const val TEST_NOTIFICATION_ID = 1002
@@ -61,7 +61,7 @@ object NotificationHelper {
         return showNotification(
             context = context,
             notificationId = TEST_NOTIFICATION_ID,
-            title = "HydroTrack Reminder Check",
+            title = "BangLago by JLC Projects",
             body = "Notifications are working! Daily lettuce care checks are active (Asia/Manila)."
         )
     }

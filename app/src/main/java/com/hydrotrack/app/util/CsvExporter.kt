@@ -19,7 +19,7 @@ object CsvExporter {
         val batchNames = snapshot.batches.associate { it.id to it.name }
         val sb = StringBuilder()
 
-        sb.appendLine("# HYDROTRACK BACKUP EXPORT")
+        sb.appendLine("# BANGLAGO BY JLC PROJECTS BACKUP EXPORT")
         sb.appendLine()
 
         sb.appendLine("[BATCHES]")
@@ -108,7 +108,7 @@ object CsvExporter {
     fun exportToShareableUri(context: Context, snapshot: ExportSnapshot): Uri {
         val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val stamp = ZonedDateTime.now(DateTimeUtil.MANILA_ZONE).format(fileTimestampFormatter)
-        val csvFile = File(exportDir, "hydrotrack_backup_$stamp.csv")
+        val csvFile = File(exportDir, "banglago_backup_$stamp.csv")
         csvFile.writeText(buildCsvContent(snapshot), Charsets.UTF_8)
 
         return FileProvider.getUriForFile(

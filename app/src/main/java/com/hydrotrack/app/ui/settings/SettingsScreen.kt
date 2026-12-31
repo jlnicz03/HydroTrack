@@ -313,11 +313,11 @@ fun SettingsScreen(
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/csv"
                                         putExtra(Intent.EXTRA_STREAM, uri)
-                                        putExtra(Intent.EXTRA_SUBJECT, "HydroTrack Backup CSV")
+                                        putExtra(Intent.EXTRA_SUBJECT, "BangLago by JLC Projects Backup CSV")
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
                                     context.startActivity(
-                                        Intent.createChooser(shareIntent, "Share HydroTrack CSV Backup")
+                                        Intent.createChooser(shareIntent, "Share BangLago CSV Backup")
                                     )
                                 },
                                 onError = { msg ->
@@ -383,7 +383,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "HydroTrack v${BuildConfig.VERSION_NAME}",
+                        text = "BangLago by JLC Projects v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(

@@ -49,7 +49,7 @@ class DailyReminderWorker(
                 if (dueTodayCount > 0) add("$dueTodayCount due today")
                 if (readyToHarvestCount > 0) add("$readyToHarvestCount ready to harvest")
             }
-            val title = "HydroTrack Daily Check"
+            val title = "BangLago by JLC Projects — Daily Check"
             val body = "Your lettuce trays need attention: ${parts.joinToString(" • ")}."
             NotificationHelper.showDailyReminderNotification(applicationContext, title, body)
         }
