@@ -34,6 +34,8 @@ data class BatchDetailUiState(
     val batch: BatchEntity? = null,
     val sowingDate: LocalDate? = null,
     val progress: GrowthProgress? = null,
+    val germinationSummary: com.hydrotrack.app.domain.logic.GerminationSummary? = null,
+    val survivalSummary: com.hydrotrack.app.domain.logic.SurvivalSummary? = null,
     val tasks: List<TaskEntity> = emptyList(),
     val nutrientLogs: List<NutrientLogEntity> = emptyList(),
     val form: NutrientFormState = NutrientFormState(),
@@ -65,11 +67,26 @@ class BatchDetailViewModel(
         } else {
             null
         }
+        val germinationSummary = batch?.let {
+            com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculate(
+                germinatedCount = it.germinatedCount,
+                totalSeedsSown = it.effectiveSeedsSown()
+            )
+        }
+        val survivalSummary = batch?.let {
+            com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculateSurvival(
+                healthySeedlingsCount = it.healthySeedlingsCount,
+                germinatedCount = it.germinatedCount,
+                totalSeedsSown = it.effectiveSeedsSown()
+            )
+        }
 
         BatchDetailUiState(
             batch = batch,
             sowingDate = sowingDate,
             progress = progress,
+            germinationSummary = germinationSummary,
+            survivalSummary = survivalSummary,
             tasks = tasks,
             nutrientLogs = logs,
             form = form,
@@ -171,6 +188,21 @@ class BatchDetailViewModel(
     fun deleteTask(taskId: Long) {
         viewModelScope.launch {
             repository.deleteTask(taskId)
+        }
+    }
+
+    fun updateSeedlingCounts(
+        seedsSown: Int,
+        germinatedCount: Int?,
+        healthySeedlingsCount: Int?
+    ) {
+        viewModelScope.launch {
+            repository.updateBatchSeedlingCounts(
+                batchId = batchId,
+                seedsSown = seedsSown,
+                germinatedCount = germinatedCount,
+                healthySeedlingsCount = healthySeedlingsCount
+            )
         }
     }
 

@@ -53,19 +53,31 @@ class HydroTrackRepository(
         sowingDate: LocalDate,
         targetHarvestDays: Int,
         stageConfig: StageConfig,
-        notes: String
+        notes: String,
+        seedsSown: Int? = null,
+        germinatedCount: Int? = null,
+        healthySeedlingsCount: Int? = null
     ): Long {
+        val safeCells = cellCount.coerceAtLeast(1)
+        val safeSeedsSown = (seedsSown ?: safeCells).coerceAtLeast(1)
+        val safeGerminated = germinatedCount?.coerceIn(0, safeSeedsSown)
+        val maxHealthy = safeGerminated ?: safeSeedsSown
+        val safeHealthy = healthySeedlingsCount?.coerceIn(0, maxHealthy)
+
         val batch = BatchEntity(
             name = name.trim(),
             cultivar = cultivar.trim(),
-            cellCount = cellCount.coerceAtLeast(1),
+            cellCount = safeCells,
             systemType = systemType.name,
             sowingDateEpochDay = sowingDate.toEpochDay(),
             targetHarvestDays = targetHarvestDays.coerceAtLeast(1),
             germinationEndDay = stageConfig.germinationEndDay,
             seedlingEndDay = stageConfig.seedlingEndDay,
             vegetativeEndDay = stageConfig.vegetativeEndDay,
-            notes = notes.trim()
+            notes = notes.trim(),
+            seedsSown = safeSeedsSown,
+            germinatedCount = safeGerminated,
+            healthySeedlingsCount = safeHealthy
         )
         val batchId = batchDao.insert(batch)
 
@@ -96,20 +108,32 @@ class HydroTrackRepository(
         targetHarvestDays: Int,
         stageConfig: StageConfig,
         notes: String,
+        seedsSown: Int? = existingBatch.seedsSown,
+        germinatedCount: Int? = existingBatch.germinatedCount,
+        healthySeedlingsCount: Int? = existingBatch.healthySeedlingsCount,
         rescheduleMilestones: Boolean = true
     ) {
         val safeHarvestDays = targetHarvestDays.coerceAtLeast(1)
+        val safeCells = cellCount.coerceAtLeast(1)
+        val safeSeedsSown = (seedsSown ?: safeCells).coerceAtLeast(1)
+        val safeGerminated = germinatedCount?.coerceIn(0, safeSeedsSown)
+        val maxHealthy = safeGerminated ?: safeSeedsSown
+        val safeHealthy = healthySeedlingsCount?.coerceIn(0, maxHealthy)
+
         val updated = existingBatch.copy(
             name = name.trim(),
             cultivar = cultivar.trim(),
-            cellCount = cellCount.coerceAtLeast(1),
+            cellCount = safeCells,
             systemType = systemType.name,
             sowingDateEpochDay = sowingDate.toEpochDay(),
             targetHarvestDays = safeHarvestDays,
             germinationEndDay = stageConfig.germinationEndDay,
             seedlingEndDay = stageConfig.seedlingEndDay,
             vegetativeEndDay = stageConfig.vegetativeEndDay,
-            notes = notes.trim()
+            notes = notes.trim(),
+            seedsSown = safeSeedsSown,
+            germinatedCount = safeGerminated,
+            healthySeedlingsCount = safeHealthy
         )
         batchDao.update(updated)
 
@@ -131,6 +155,19 @@ class HydroTrackRepository(
                 }
             }
         }
+    }
+
+    suspend fun updateBatchSeedlingCounts(
+        batchId: Long,
+        seedsSown: Int,
+        germinatedCount: Int?,
+        healthySeedlingsCount: Int?
+    ) {
+        val safeSown = seedsSown.coerceAtLeast(1)
+        val safeGerminated = germinatedCount?.coerceIn(0, safeSown)
+        val maxHealthy = safeGerminated ?: safeSown
+        val safeHealthy = healthySeedlingsCount?.coerceIn(0, maxHealthy)
+        batchDao.updateSeedlingCounts(batchId, safeSown, safeGerminated, safeHealthy)
     }
 
     suspend fun deleteBatch(batchId: Long) {
@@ -234,6 +271,9 @@ class HydroTrackRepository(
             seedlingEndDay = StageConfig.DEFAULT_SEEDLING_END_DAY,
             vegetativeEndDay = StageConfig.DEFAULT_VEGETATIVE_END_DAY,
             notes = "42-cell plug tray on light-blocked 7x6 rack. Kratky totes ready for Day 15 transplant.",
+            seedsSown = 42,
+            germinatedCount = 39,
+            healthySeedlingsCount = 37,
             createdAtEpochMillis = nowMillis - TimeUnit.DAYS.toMillis(10)
         )
         val batchId = batchDao.insert(sampleBatch)

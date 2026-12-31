@@ -49,13 +49,24 @@ class DashboardViewModel(
             val overdue = batchTasks.count {
                 !it.isCompleted && LocalDate.ofEpochDay(it.dueDateEpochDay).isBefore(today)
             }
+            val germinationSummary = com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculate(
+                germinatedCount = batch.germinatedCount,
+                totalSeedsSown = batch.effectiveSeedsSown()
+            )
+            val survivalSummary = com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculateSurvival(
+                healthySeedlingsCount = batch.healthySeedlingsCount,
+                germinatedCount = batch.germinatedCount,
+                totalSeedsSown = batch.effectiveSeedsSown()
+            )
             BatchDashboardItem(
                 batch = batch,
                 sowingDate = sowingDate,
                 progress = progress,
                 pendingTaskCount = pending,
                 overdueTaskCount = overdue,
-                latestPh = latestLogByBatch[batch.id]?.ph
+                latestPh = latestLogByBatch[batch.id]?.ph,
+                germinationSummary = germinationSummary,
+                survivalSummary = survivalSummary
             )
         }
 

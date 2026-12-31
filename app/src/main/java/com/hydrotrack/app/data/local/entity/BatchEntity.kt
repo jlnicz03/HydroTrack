@@ -18,6 +18,9 @@ data class BatchEntity(
     val seedlingEndDay: Int = StageConfig.DEFAULT_SEEDLING_END_DAY,
     val vegetativeEndDay: Int = StageConfig.DEFAULT_VEGETATIVE_END_DAY,
     val notes: String = "",
+    val seedsSown: Int? = null,
+    val germinatedCount: Int? = null,
+    val healthySeedlingsCount: Int? = null,
     val createdAtEpochMillis: Long = System.currentTimeMillis()
 ) {
     fun stageConfig(): StageConfig = StageConfig(
@@ -25,4 +28,6 @@ data class BatchEntity(
         seedlingEndDay = seedlingEndDay,
         vegetativeEndDay = vegetativeEndDay
     )
+
+    fun effectiveSeedsSown(): Int = seedsSown ?: cellCount
 }

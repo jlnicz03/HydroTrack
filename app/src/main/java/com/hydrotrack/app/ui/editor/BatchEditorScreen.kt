@@ -271,6 +271,89 @@ fun BatchEditorScreen(
                 }
             }
 
+            // Germination & Seedling Survival tracking section
+            val liveGermination = com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculate(
+                germinatedCount = state.germinatedCountInput.toIntOrNull(),
+                totalSeedsSown = state.seedsSownInput.toIntOrNull()
+            )
+            val liveSurvival = com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculateSurvival(
+                healthySeedlingsCount = state.healthySeedlingsInput.toIntOrNull(),
+                germinatedCount = state.germinatedCountInput.toIntOrNull(),
+                totalSeedsSown = state.seedsSownInput.toIntOrNull()
+            )
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column {
+                        Text("Germination & Seedling Survival", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = "Optional now — update anytime on Day 3–15",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (liveGermination != null || liveSurvival != null) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            liveGermination?.let { germ ->
+                                com.hydrotrack.app.ui.components.GerminationRateBadge(
+                                    summary = germ,
+                                    compact = true
+                                )
+                            }
+                            liveSurvival?.let { surv ->
+                                com.hydrotrack.app.ui.components.SurvivalRateBadge(
+                                    summary = surv,
+                                    compact = true
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = state.seedsSownInput,
+                            onValueChange = viewModel::updateSeedsSown,
+                            label = { Text("Seeds Sown") },
+                            placeholder = { Text("42") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = state.germinatedCountInput,
+                            onValueChange = viewModel::updateGerminatedCount,
+                            label = { Text("Germinated") },
+                            placeholder = { Text("e.g., 39") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = state.healthySeedlingsInput,
+                        onValueChange = viewModel::updateHealthySeedlingsCount,
+                        label = { Text("Healthy / Surviving Seedlings") },
+                        placeholder = { Text("e.g., 37 (excludes weak or damped-off plugs)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
             // Editable growth stages section
             Card(
                 shape = RoundedCornerShape(14.dp),

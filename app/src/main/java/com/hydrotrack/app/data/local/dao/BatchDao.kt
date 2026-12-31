@@ -35,6 +35,17 @@ interface BatchDao {
     @Delete
     suspend fun delete(batch: BatchEntity)
 
+    @Query(
+        "UPDATE batches SET seedsSown = :seedsSown, germinatedCount = :germinatedCount, " +
+            "healthySeedlingsCount = :healthySeedlingsCount WHERE id = :batchId"
+    )
+    suspend fun updateSeedlingCounts(
+        batchId: Long,
+        seedsSown: Int?,
+        germinatedCount: Int?,
+        healthySeedlingsCount: Int?
+    )
+
     @Query("DELETE FROM batches WHERE id = :batchId")
     suspend fun deleteById(batchId: Long)
 }

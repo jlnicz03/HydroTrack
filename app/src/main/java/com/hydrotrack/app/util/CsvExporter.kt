@@ -25,10 +25,20 @@ object CsvExporter {
         sb.appendLine("[BATCHES]")
         sb.appendLine(
             "id,name,cultivar,cell_count,system_type,sowing_date,target_harvest_days," +
-                "germination_end_day,seedling_end_day,vegetative_end_day,notes"
+                "germination_end_day,seedling_end_day,vegetative_end_day,seeds_sown,germinated_count," +
+                "germination_rate_pct,healthy_seedlings_count,seedling_survival_rate_pct,notes"
         )
         snapshot.batches.forEach { batch ->
             val sowingDate = LocalDate.ofEpochDay(batch.sowingDateEpochDay).toString()
+            val germ = com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculate(
+                germinatedCount = batch.germinatedCount,
+                totalSeedsSown = batch.effectiveSeedsSown()
+            )
+            val survival = com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculateSurvival(
+                healthySeedlingsCount = batch.healthySeedlingsCount,
+                germinatedCount = batch.germinatedCount,
+                totalSeedsSown = batch.effectiveSeedsSown()
+            )
             sb.appendLine(
                 listOf(
                     batch.id.toString(),
@@ -41,6 +51,11 @@ object CsvExporter {
                     batch.germinationEndDay.toString(),
                     batch.seedlingEndDay.toString(),
                     batch.vegetativeEndDay.toString(),
+                    batch.effectiveSeedsSown().toString(),
+                    batch.germinatedCount?.toString().orEmpty(),
+                    germ?.let { String.format(Locale.US, "%.1f", it.ratePercent) }.orEmpty(),
+                    batch.healthySeedlingsCount?.toString().orEmpty(),
+                    survival?.let { String.format(Locale.US, "%.1f", it.survivalRatePercent) }.orEmpty(),
                     batch.notes
                 ).joinToString(",") { escapeCsv(it) }
             )

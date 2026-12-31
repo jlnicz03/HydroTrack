@@ -2,6 +2,7 @@ package com.hydrotrack.app.ui.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Settings
@@ -24,6 +25,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hydrotrack.app.data.repository.HydroTrackRepository
+import com.hydrotrack.app.ui.calculator.CalculatorScreen
 import com.hydrotrack.app.ui.dashboard.DashboardScreen
 import com.hydrotrack.app.ui.dashboard.DashboardViewModel
 import com.hydrotrack.app.ui.detail.BatchDetailScreen
@@ -42,6 +44,7 @@ private sealed class BottomTab(
 ) {
     data object Dashboard : BottomTab("dashboard", "Batches", Icons.Filled.Dashboard)
     data object Schedule : BottomTab("schedule", "Schedule", Icons.Filled.Checklist)
+    data object Calculator : BottomTab("calculator", "Mix Calc", Icons.Filled.Calculate)
     data object Settings : BottomTab("settings", "Settings", Icons.Filled.Settings)
 }
 
@@ -57,7 +60,12 @@ private object Routes {
 @Composable
 fun HydroTrackApp(repository: HydroTrackRepository) {
     val navController = rememberNavController()
-    val tabs = listOf(BottomTab.Dashboard, BottomTab.Schedule, BottomTab.Settings)
+    val tabs = listOf(
+        BottomTab.Dashboard,
+        BottomTab.Schedule,
+        BottomTab.Calculator,
+        BottomTab.Settings
+    )
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val showBottomBar = tabs.any { tab ->
@@ -113,6 +121,10 @@ fun HydroTrackApp(repository: HydroTrackRepository) {
                     viewModel = vm,
                     onBatchClick = { batchId -> navController.navigate(Routes.batchDetail(batchId)) }
                 )
+            }
+
+            composable(BottomTab.Calculator.route) {
+                CalculatorScreen()
             }
 
             composable(BottomTab.Settings.route) {

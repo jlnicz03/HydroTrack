@@ -116,6 +116,120 @@ fun PhStatusBadge(
 }
 
 @Composable
+fun GerminationRateBadge(
+    summary: com.hydrotrack.app.domain.logic.GerminationSummary,
+    modifier: Modifier = Modifier,
+    compact: Boolean = true
+) {
+    val dark = isSystemInDarkTheme()
+    val (fg, bg) = when (summary.quality) {
+        com.hydrotrack.app.domain.logic.GerminationQuality.EXCELLENT -> if (dark) {
+            HydroSemanticColors.OptimalGreenDark to HydroSemanticColors.OptimalGreenBgDark
+        } else {
+            HydroSemanticColors.OptimalGreenLight to HydroSemanticColors.OptimalGreenBgLight
+        }
+        com.hydrotrack.app.domain.logic.GerminationQuality.FAIR -> if (dark) {
+            HydroSemanticColors.WarningAmberDark to HydroSemanticColors.WarningAmberBgDark
+        } else {
+            HydroSemanticColors.WarningAmberLight to HydroSemanticColors.WarningAmberBgLight
+        }
+        com.hydrotrack.app.domain.logic.GerminationQuality.LOW -> if (dark) {
+            HydroSemanticColors.CriticalRedDark to HydroSemanticColors.CriticalRedBgDark
+        } else {
+            HydroSemanticColors.CriticalRedLight to HydroSemanticColors.CriticalRedBgLight
+        }
+    }
+
+    val label = if (compact) {
+        String.format(
+            Locale.US,
+            "%.0f%% germ (%d/%d)",
+            summary.ratePercent,
+            summary.germinatedCount,
+            summary.totalSeedsSown
+        )
+    } else {
+        String.format(
+            Locale.US,
+            "%.1f%% • %s",
+            summary.ratePercent,
+            summary.quality.label
+        )
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = bg
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun SurvivalRateBadge(
+    summary: com.hydrotrack.app.domain.logic.SurvivalSummary,
+    modifier: Modifier = Modifier,
+    compact: Boolean = true
+) {
+    val dark = isSystemInDarkTheme()
+    val (fg, bg) = when (summary.quality) {
+        com.hydrotrack.app.domain.logic.GerminationQuality.EXCELLENT -> if (dark) {
+            HydroSemanticColors.OptimalGreenDark to HydroSemanticColors.OptimalGreenBgDark
+        } else {
+            HydroSemanticColors.OptimalGreenLight to HydroSemanticColors.OptimalGreenBgLight
+        }
+        com.hydrotrack.app.domain.logic.GerminationQuality.FAIR -> if (dark) {
+            HydroSemanticColors.WarningAmberDark to HydroSemanticColors.WarningAmberBgDark
+        } else {
+            HydroSemanticColors.WarningAmberLight to HydroSemanticColors.WarningAmberBgLight
+        }
+        com.hydrotrack.app.domain.logic.GerminationQuality.LOW -> if (dark) {
+            HydroSemanticColors.CriticalRedDark to HydroSemanticColors.CriticalRedBgDark
+        } else {
+            HydroSemanticColors.CriticalRedLight to HydroSemanticColors.CriticalRedBgLight
+        }
+    }
+
+    val label = if (compact) {
+        String.format(
+            Locale.US,
+            "%.0f%% surv (%d/%d)",
+            summary.survivalRatePercent,
+            summary.healthySeedlingsCount,
+            summary.baseCount
+        )
+    } else {
+        String.format(
+            Locale.US,
+            "%.1f%% • %s",
+            summary.survivalRatePercent,
+            summary.quality.label
+        )
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = bg
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
 fun GrowthStageProgressBar(
     stage: GrowthStage,
     progressFraction: Float,

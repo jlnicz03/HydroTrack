@@ -91,7 +91,22 @@ fun BatchDetailScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showDeleteBatchDialog by remember { mutableStateOf(false) }
     var showAddTaskDialog by remember { mutableStateOf(false) }
+    var showGerminationDialog by remember { mutableStateOf(false) }
     var editingDateTask by remember { mutableStateOf<TaskEntity?>(null) }
+
+    if (showGerminationDialog && state.batch != null) {
+        val currentBatch = state.batch!!
+        GerminationRateDialog(
+            initialSeedsSown = currentBatch.effectiveSeedsSown(),
+            initialGerminated = currentBatch.germinatedCount,
+            initialHealthySeedlings = currentBatch.healthySeedlingsCount,
+            onDismiss = { showGerminationDialog = false },
+            onConfirm = { seedsSown, germinated, healthy ->
+                viewModel.updateSeedlingCounts(seedsSown, germinated, healthy)
+                showGerminationDialog = false
+            }
+        )
+    }
 
     editingDateTask?.let { task ->
         val pickerState = rememberDatePickerState(
@@ -276,6 +291,16 @@ fun BatchDetailScreen(
                             }
                         }
                     }
+                }
+
+                // Germination & Seedling Survival Card
+                item {
+                    GerminationRateCard(
+                        seedsSown = batch.effectiveSeedsSown(),
+                        germinationSummary = state.germinationSummary,
+                        survivalSummary = state.survivalSummary,
+                        onEditClick = { showGerminationDialog = true }
+                    )
                 }
 
                 // Section TabRow
@@ -731,6 +756,276 @@ private fun BatchCustomTaskDialog(
                 onClick = { onConfirm(title, dueDate) },
                 enabled = title.isNotBlank()
             ) { Text("Add") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+private fun GerminationRateCard(
+    seedsSown: Int,
+    germinationSummary: com.hydrotrack.app.domain.logic.GerminationSummary?,
+    survivalSummary: com.hydrotrack.app.domain.logic.SurvivalSummary?,
+    onEditClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onEditClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Germination & Seedling Survival",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                TextButton(onClick = onEditClick) {
+                    Text(if (germinationSummary == null && survivalSummary == null) "Log Counts" else "Update")
+                }
+            }
+
+            // Germination Row
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Germination Rate", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = if (germinationSummary != null) {
+                                "${germinationSummary.germinatedCount} sprouted of ${germinationSummary.totalSeedsSown} sown"
+                            } else {
+                                "$seedsSown seeds sown • not counted yet"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    germinationSummary?.let { germ ->
+                        com.hydrotrack.app.ui.components.GerminationRateBadge(
+                            summary = germ,
+                            compact = false
+                        )
+                    }
+                }
+                germinationSummary?.let { germ ->
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { (germ.ratePercent / 100.0).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = when (germ.quality) {
+                            com.hydrotrack.app.domain.logic.GerminationQuality.EXCELLENT -> HydroSemanticColors.OptimalGreenLight
+                            com.hydrotrack.app.domain.logic.GerminationQuality.FAIR -> HydroSemanticColors.WarningAmberLight
+                            com.hydrotrack.app.domain.logic.GerminationQuality.LOW -> HydroSemanticColors.CriticalRedLight
+                        },
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                }
+            }
+
+            androidx.compose.material3.HorizontalDivider()
+
+            // Seedling Survival Row
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Seedling Survival Rate", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = if (survivalSummary != null) {
+                                val baseWord = if (survivalSummary.basedOnGerminated) "germinated" else "sown"
+                                String.format(
+                                    Locale.US,
+                                    "%d healthy of %d %s (%.1f%% of %d sown)",
+                                    survivalSummary.healthySeedlingsCount,
+                                    survivalSummary.baseCount,
+                                    baseWord,
+                                    survivalSummary.overallYieldPercent,
+                                    survivalSummary.totalSeedsSown
+                                )
+                            } else {
+                                "Tap Update to log healthy surviving seedlings"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    survivalSummary?.let { surv ->
+                        com.hydrotrack.app.ui.components.SurvivalRateBadge(
+                            summary = surv,
+                            compact = false
+                        )
+                    }
+                }
+                survivalSummary?.let { surv ->
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { (surv.survivalRatePercent / 100.0).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = when (surv.quality) {
+                            com.hydrotrack.app.domain.logic.GerminationQuality.EXCELLENT -> HydroSemanticColors.OptimalGreenLight
+                            com.hydrotrack.app.domain.logic.GerminationQuality.FAIR -> HydroSemanticColors.WarningAmberLight
+                            com.hydrotrack.app.domain.logic.GerminationQuality.LOW -> HydroSemanticColors.CriticalRedLight
+                        },
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GerminationRateDialog(
+    initialSeedsSown: Int,
+    initialGerminated: Int?,
+    initialHealthySeedlings: Int?,
+    onDismiss: () -> Unit,
+    onConfirm: (Int, Int?, Int?) -> Unit
+) {
+    var seedsSownInput by remember { mutableStateOf(initialSeedsSown.toString()) }
+    var germinatedInput by remember { mutableStateOf(initialGerminated?.toString().orEmpty()) }
+    var healthyInput by remember { mutableStateOf(initialHealthySeedlings?.toString().orEmpty()) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    val parsedSown = seedsSownInput.toIntOrNull()
+    val parsedGerm = germinatedInput.toIntOrNull()
+    val parsedHealthy = healthyInput.toIntOrNull()
+
+    val liveGerm = if (parsedSown != null && parsedGerm != null && parsedGerm <= parsedSown) {
+        com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculate(parsedGerm, parsedSown)
+    } else {
+        null
+    }
+    val maxHealthy = parsedGerm ?: parsedSown
+    val liveSurvival = if (parsedSown != null && parsedHealthy != null && maxHealthy != null && parsedHealthy <= maxHealthy) {
+        com.hydrotrack.app.domain.logic.GerminationRateCalculator.calculateSurvival(
+            healthySeedlingsCount = parsedHealthy,
+            germinatedCount = parsedGerm,
+            totalSeedsSown = parsedSown
+        )
+    } else {
+        null
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Germination & Survival") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Track sprouted seeds and healthy seedlings ready for transplant.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                errorText?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                OutlinedTextField(
+                    value = seedsSownInput,
+                    onValueChange = {
+                        seedsSownInput = it.filter(Char::isDigit)
+                        errorText = null
+                    },
+                    label = { Text("Total Seeds Sown") },
+                    placeholder = { Text("e.g., 42") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = germinatedInput,
+                    onValueChange = {
+                        germinatedInput = it.filter(Char::isDigit)
+                        errorText = null
+                    },
+                    label = { Text("Actual Germinated") },
+                    placeholder = { Text("e.g., 39") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = healthyInput,
+                    onValueChange = {
+                        healthyInput = it.filter(Char::isDigit)
+                        errorText = null
+                    },
+                    label = { Text("Healthy / Surviving Seedlings") },
+                    placeholder = { Text("e.g., 37") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                liveGerm?.let { summary ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Germination:", style = MaterialTheme.typography.labelLarge)
+                        com.hydrotrack.app.ui.components.GerminationRateBadge(
+                            summary = summary,
+                            compact = false
+                        )
+                    }
+                }
+                liveSurvival?.let { summary ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Survival:", style = MaterialTheme.typography.labelLarge)
+                        com.hydrotrack.app.ui.components.SurvivalRateBadge(
+                            summary = summary,
+                            compact = false
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val sown = seedsSownInput.toIntOrNull()
+                    val germ = germinatedInput.takeIf { it.isNotBlank() }?.toIntOrNull()
+                    val healthy = healthyInput.takeIf { it.isNotBlank() }?.toIntOrNull()
+                    val maxAllowedHealthy = germ ?: sown
+                    when {
+                        sown == null || sown <= 0 -> {
+                            errorText = "Total seeds sown must be greater than 0."
+                        }
+                        germ != null && germ > sown -> {
+                            errorText = "Germinated ($germ) cannot exceed total sown ($sown)."
+                        }
+                        healthy != null && maxAllowedHealthy != null && healthy > maxAllowedHealthy -> {
+                            val label = if (germ != null) "germinated ($germ)" else "sown ($sown)"
+                            errorText = "Healthy seedlings ($healthy) cannot exceed $label."
+                        }
+                        else -> onConfirm(sown, germ, healthy)
+                    }
+                }
+            ) { Text("Save") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

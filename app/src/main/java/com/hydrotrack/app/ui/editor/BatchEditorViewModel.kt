@@ -24,6 +24,10 @@ data class BatchEditorUiState(
     val cultivarPreset: CultivarPreset = CultivarPreset.ROMAINE,
     val customCultivar: String = "",
     val cellCountInput: String = "42",
+    val seedsSownInput: String = "42",
+    val germinatedCountInput: String = "",
+    val healthySeedlingsInput: String = "",
+    val seedsSownEditedManually: Boolean = false,
     val systemType: SystemType = SystemType.KRATKY,
     val sowingDate: LocalDate = DateTimeUtil.todayManila(),
     val targetHarvestDaysInput: String = MilestoneGenerator.DEFAULT_TARGET_HARVEST_DAYS.toString(),
@@ -56,6 +60,10 @@ class BatchEditorViewModel(
                         cultivarPreset = preset,
                         customCultivar = if (preset == CultivarPreset.CUSTOM) batch.cultivar else "",
                         cellCountInput = batch.cellCount.toString(),
+                        seedsSownInput = batch.effectiveSeedsSown().toString(),
+                        germinatedCountInput = batch.germinatedCount?.toString().orEmpty(),
+                        healthySeedlingsInput = batch.healthySeedlingsCount?.toString().orEmpty(),
+                        seedsSownEditedManually = batch.seedsSown != null && batch.seedsSown != batch.cellCount,
                         systemType = SystemType.fromName(batch.systemType),
                         sowingDate = LocalDate.ofEpochDay(batch.sowingDateEpochDay),
                         targetHarvestDaysInput = batch.targetHarvestDays.toString(),
@@ -72,7 +80,27 @@ class BatchEditorViewModel(
     fun updateName(value: String) = _uiState.update { it.copy(name = value, errorMessage = null) }
     fun updateCultivarPreset(preset: CultivarPreset) = _uiState.update { it.copy(cultivarPreset = preset, errorMessage = null) }
     fun updateCustomCultivar(value: String) = _uiState.update { it.copy(customCultivar = value, errorMessage = null) }
-    fun updateCellCount(value: String) = _uiState.update { it.copy(cellCountInput = value.filter(Char::isDigit), errorMessage = null) }
+    fun updateCellCount(value: String) = _uiState.update { state ->
+        val digits = value.filter(Char::isDigit)
+        state.copy(
+            cellCountInput = digits,
+            seedsSownInput = if (state.seedsSownEditedManually) state.seedsSownInput else digits,
+            errorMessage = null
+        )
+    }
+    fun updateSeedsSown(value: String) = _uiState.update {
+        it.copy(
+            seedsSownInput = value.filter(Char::isDigit),
+            seedsSownEditedManually = true,
+            errorMessage = null
+        )
+    }
+    fun updateGerminatedCount(value: String) = _uiState.update {
+        it.copy(germinatedCountInput = value.filter(Char::isDigit), errorMessage = null)
+    }
+    fun updateHealthySeedlingsCount(value: String) = _uiState.update {
+        it.copy(healthySeedlingsInput = value.filter(Char::isDigit), errorMessage = null)
+    }
     fun updateSystemType(type: SystemType) = _uiState.update { it.copy(systemType = type) }
     fun updateSowingDate(date: LocalDate) = _uiState.update { it.copy(sowingDate = date) }
     fun updateTargetHarvestDays(value: String) = _uiState.update {
@@ -103,6 +131,30 @@ class BatchEditorViewModel(
         val cellCount = state.cellCountInput.toIntOrNull()
         if (cellCount == null || cellCount <= 0) {
             _uiState.update { it.copy(errorMessage = "Cell count must be a positive number.") }
+            return
+        }
+
+        val seedsSown = state.seedsSownInput.toIntOrNull() ?: cellCount
+        if (seedsSown <= 0) {
+            _uiState.update { it.copy(errorMessage = "Total seeds sown must be a positive number.") }
+            return
+        }
+
+        val germinatedCount = state.germinatedCountInput.takeIf { it.isNotBlank() }?.toIntOrNull()
+        if (germinatedCount != null && germinatedCount > seedsSown) {
+            _uiState.update {
+                it.copy(errorMessage = "Actual germinated ($germinatedCount) cannot exceed total seeds sown ($seedsSown).")
+            }
+            return
+        }
+
+        val healthySeedlings = state.healthySeedlingsInput.takeIf { it.isNotBlank() }?.toIntOrNull()
+        val maxHealthy = germinatedCount ?: seedsSown
+        if (healthySeedlings != null && healthySeedlings > maxHealthy) {
+            val baseLabel = if (germinatedCount != null) "actual germinated ($germinatedCount)" else "total seeds sown ($seedsSown)"
+            _uiState.update {
+                it.copy(errorMessage = "Healthy seedlings ($healthySeedlings) cannot exceed $baseLabel.")
+            }
             return
         }
 
@@ -142,7 +194,10 @@ class BatchEditorViewModel(
                     sowingDate = state.sowingDate,
                     targetHarvestDays = targetHarvestDays,
                     stageConfig = stageConfig,
-                    notes = state.notes
+                    notes = state.notes,
+                    seedsSown = seedsSown,
+                    germinatedCount = germinatedCount,
+                    healthySeedlingsCount = healthySeedlings
                 )
             } else {
                 repository.updateBatch(
@@ -154,7 +209,10 @@ class BatchEditorViewModel(
                     sowingDate = state.sowingDate,
                     targetHarvestDays = targetHarvestDays,
                     stageConfig = stageConfig,
-                    notes = state.notes
+                    notes = state.notes,
+                    seedsSown = seedsSown,
+                    germinatedCount = germinatedCount,
+                    healthySeedlingsCount = healthySeedlings
                 )
                 existing.id
             }

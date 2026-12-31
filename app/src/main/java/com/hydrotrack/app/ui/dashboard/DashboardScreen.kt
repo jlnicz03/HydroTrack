@@ -252,6 +252,7 @@ private fun SummaryMetricCard(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun BatchCard(
     item: BatchDashboardItem,
@@ -294,10 +295,10 @@ private fun BatchCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
+            androidx.compose.foundation.layout.FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 InfoTag(
                     icon = Icons.Filled.GridView,
@@ -307,6 +308,18 @@ private fun BatchCard(
                     icon = Icons.Filled.WaterDrop,
                     text = systemType.displayName
                 )
+                item.germinationSummary?.let { germ ->
+                    com.hydrotrack.app.ui.components.GerminationRateBadge(
+                        summary = germ,
+                        compact = true
+                    )
+                }
+                item.survivalSummary?.let { surv ->
+                    com.hydrotrack.app.ui.components.SurvivalRateBadge(
+                        summary = surv,
+                        compact = true
+                    )
+                }
                 item.latestPh?.let { ph ->
                     PhStatusBadge(ph = ph)
                 }
