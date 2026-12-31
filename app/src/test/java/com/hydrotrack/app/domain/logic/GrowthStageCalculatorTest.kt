@@ -1,5 +1,6 @@
 package com.hydrotrack.app.domain.logic
 
+import com.hydrotrack.app.domain.model.CultivarPreset
 import com.hydrotrack.app.domain.model.GrowthStage
 import com.hydrotrack.app.domain.model.PhStatus
 import org.junit.Assert.assertEquals
@@ -35,18 +36,22 @@ class GrowthStageCalculatorTest {
     }
 
     @Test
-    fun determineStage_defaultBoundaries_matches1BasedSpec() {
+    fun determineStage_defaultBoundaries_germEndsDay3_seedlingEndsDay15() {
+        // Germination: Days 1–3
         assertEquals(GrowthStage.GERMINATION, GrowthStageCalculator.determineStage(1))
-        assertEquals(GrowthStage.GERMINATION, GrowthStageCalculator.determineStage(5))
+        assertEquals(GrowthStage.GERMINATION, GrowthStageCalculator.determineStage(3))
 
-        assertEquals(GrowthStage.SEEDLING, GrowthStageCalculator.determineStage(6))
+        // Seedling / Plug: Days 4–15 (transfer to growing area at end of Day 15)
+        assertEquals(GrowthStage.SEEDLING, GrowthStageCalculator.determineStage(4))
         assertEquals(GrowthStage.SEEDLING, GrowthStageCalculator.determineStage(10))
-        assertEquals(GrowthStage.SEEDLING, GrowthStageCalculator.determineStage(14))
+        assertEquals(GrowthStage.SEEDLING, GrowthStageCalculator.determineStage(15))
 
-        assertEquals(GrowthStage.VEGETATIVE, GrowthStageCalculator.determineStage(15))
+        // Transplant / Vegetative: Days 16–35
+        assertEquals(GrowthStage.VEGETATIVE, GrowthStageCalculator.determineStage(16))
         assertEquals(GrowthStage.VEGETATIVE, GrowthStageCalculator.determineStage(25))
         assertEquals(GrowthStage.VEGETATIVE, GrowthStageCalculator.determineStage(35))
 
+        // Harvest Ready: Day 36+
         assertEquals(GrowthStage.HARVEST_READY, GrowthStageCalculator.determineStage(36))
         assertEquals(GrowthStage.HARVEST_READY, GrowthStageCalculator.determineStage(45))
     }
@@ -68,7 +73,7 @@ class GrowthStageCalculatorTest {
     fun calculateProgress_staggeredBatches_computesAccurate1BasedDaysAndReadiness() {
         val today = LocalDate.of(2026, 6, 20)
 
-        // Batch A: sown 2 days ago -> Day 3 (Germination), 33 days left to Day 36
+        // Batch A: sown 2 days ago -> Day 3 (end of Germination), 33 days left to Day 36
         val batchA = GrowthStageCalculator.calculateProgress(
             sowingDate = today.minusDays(2),
             targetHarvestDays = 36,
@@ -79,14 +84,14 @@ class GrowthStageCalculatorTest {
         assertEquals(GrowthStage.GERMINATION, batchA.stage)
         assertFalse(batchA.isReadyToHarvest)
 
-        // Batch B: sown 9 days ago -> Day 10 (Seedling / Plug), 26 days left
+        // Batch B: sown 14 days ago -> Day 15 (end of Seedling / transfer day), 21 days left
         val batchB = GrowthStageCalculator.calculateProgress(
-            sowingDate = today.minusDays(9),
+            sowingDate = today.minusDays(14),
             targetHarvestDays = 36,
             today = today
         )
-        assertEquals(10, batchB.daysElapsed)
-        assertEquals(26, batchB.daysRemaining)
+        assertEquals(15, batchB.daysElapsed)
+        assertEquals(21, batchB.daysRemaining)
         assertEquals(GrowthStage.SEEDLING, batchB.stage)
         assertFalse(batchB.isReadyToHarvest)
 
@@ -125,7 +130,6 @@ class GrowthStageCalculatorTest {
             today = today
         )
         assertEquals(0, progress.daysElapsed)
-        // Harvest date is futureSow + 35 = today + 38
         assertEquals(38, progress.daysRemaining)
         assertEquals(GrowthStage.GERMINATION, progress.stage)
         assertFalse(progress.isReadyToHarvest)
@@ -142,5 +146,11 @@ class GrowthStageCalculatorTest {
 
         assertEquals(PhStatus.CRITICAL, GrowthStageCalculator.evaluatePh(4.8))
         assertEquals(PhStatus.CRITICAL, GrowthStageCalculator.evaluatePh(7.4))
+    }
+
+    @Test
+    fun cultivarPreset_includesOlmetie() {
+        assertEquals(CultivarPreset.OLMETIE, CultivarPreset.fromCultivar("Olmetie"))
+        assertEquals(CultivarPreset.OLMETIE, CultivarPreset.fromCultivar("olmetie"))
     }
 }

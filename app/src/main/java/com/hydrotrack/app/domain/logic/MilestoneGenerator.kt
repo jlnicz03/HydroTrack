@@ -16,13 +16,13 @@ data class GeneratedMilestoneTask(
 object MilestoneGenerator {
     const val DEFAULT_TARGET_HARVEST_DAYS = 36
 
-    // 1-based milestone day numbers where Day 1 is the sowing date itself
+    // 1-based milestone day numbers (Day 1 = sowing day, Day 3 = end of germination, Day 15 = end of seedling & transfer)
     val preHarvestMilestones: List<MilestoneTemplate> = listOf(
         MilestoneTemplate(1, "Sow seeds & keep covered/moist"),
-        MilestoneTemplate(3, "Check germination & moisture"),
-        MilestoneTemplate(6, "Move seedlings to light-blocked 7x6 rack / introduce light"),
-        MilestoneTemplate(10, "Check roots & light-leak / algae prevention"),
-        MilestoneTemplate(15, "Transplant to main hydroponic system & mix vegetative nutrient solution"),
+        MilestoneTemplate(3, "End of germination: uncover sprouts & move to light-blocked 7x6 rack / introduce light"),
+        MilestoneTemplate(7, "Check seedling roots, moisture & light-leak / algae prevention"),
+        MilestoneTemplate(11, "Inspect seedling plugs & top up half-strength nutrient solution"),
+        MilestoneTemplate(15, "End of seedling stage: transfer to growing area & mix vegetative nutrient solution"),
         MilestoneTemplate(22, "Check pH/EC & top up nutrient solution"),
         MilestoneTemplate(29, "Final nutrient top-up & inspect leaves/roots")
     )

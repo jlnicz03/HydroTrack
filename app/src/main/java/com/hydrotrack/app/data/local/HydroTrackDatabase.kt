@@ -22,7 +22,7 @@ import com.hydrotrack.app.data.local.entity.TaskEntity
         NutrientLogEntity::class,
         NutrientFormulaEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class HydroTrackDatabase : RoomDatabase() {
@@ -84,6 +84,16 @@ abstract class HydroTrackDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Update batches using previous default stage boundaries (5, 14) to new defaults (3, 15)
+                db.execSQL(
+                    "UPDATE batches SET germinationEndDay = 3, seedlingEndDay = 15 " +
+                        "WHERE germinationEndDay = 5 AND seedlingEndDay = 14"
+                )
+            }
+        }
+
         @Volatile
         private var instance: HydroTrackDatabase? = null
 
@@ -94,7 +104,7 @@ abstract class HydroTrackDatabase : RoomDatabase() {
                     HydroTrackDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

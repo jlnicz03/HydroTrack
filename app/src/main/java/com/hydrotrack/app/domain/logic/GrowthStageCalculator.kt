@@ -11,8 +11,8 @@ data class StageConfig(
     val vegetativeEndDay: Int = DEFAULT_VEGETATIVE_END_DAY
 ) {
     companion object {
-        const val DEFAULT_GERMINATION_END_DAY = 5
-        const val DEFAULT_SEEDLING_END_DAY = 14
+        const val DEFAULT_GERMINATION_END_DAY = 3
+        const val DEFAULT_SEEDLING_END_DAY = 15
         const val DEFAULT_VEGETATIVE_END_DAY = 35
     }
 }

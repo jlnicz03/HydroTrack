@@ -26,6 +26,7 @@ enum class SystemType(val displayName: String) {
 }
 
 enum class CultivarPreset(val displayName: String) {
+    OLMETIE("Olmetie"),
     ROMAINE("Romaine"),
     LOOSE_LEAF("Loose-leaf"),
     BUTTERHEAD("Butterhead"),
