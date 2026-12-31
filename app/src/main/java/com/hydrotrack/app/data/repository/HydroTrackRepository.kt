@@ -149,11 +149,12 @@ class HydroTrackRepository(
             tasks.forEach { task ->
                 if (!task.isCustom && !task.isCompleted && task.dayOffset != null) {
                     val isHarvestTask = task.title == MilestoneGenerator.HARVEST_TASK_TITLE
-                    val offset = if (isHarvestTask) safeHarvestDays else task.dayOffset
-                    val newDueDate = sowingDate.plusDays(offset.toLong())
+                    val normalizedDay = if (task.dayOffset <= 0) 1 else task.dayOffset
+                    val dayNumber = if (isHarvestTask) safeHarvestDays else normalizedDay
+                    val newDueDate = MilestoneGenerator.dateForDay(sowingDate, dayNumber)
                     taskDao.update(
                         task.copy(
-                            dayOffset = offset,
+                            dayOffset = dayNumber,
                             dueDateEpochDay = newDueDate.toEpochDay()
                         )
                     )
@@ -293,7 +294,7 @@ class HydroTrackRepository(
             return
         }
 
-        val sowingDate = today.minusDays(10)
+        val sowingDate = today.minusDays(9)
         val nowMillis = System.currentTimeMillis()
 
         val sampleBatch = BatchEntity(

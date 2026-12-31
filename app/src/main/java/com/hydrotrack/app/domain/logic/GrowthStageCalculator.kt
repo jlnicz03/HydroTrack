@@ -31,9 +31,22 @@ object GrowthStageCalculator {
     const val WARNING_PH_MIN = 5.0
     const val WARNING_PH_MAX = 7.0
 
+    /**
+     * 1-based day counter: the sowing date itself is Day 1, the next day is Day 2, etc.
+     * Returns 0 if the sowing date is still in the future.
+     */
     fun calculateDaysElapsed(sowingDate: LocalDate, today: LocalDate): Int {
-        val raw = ChronoUnit.DAYS.between(sowingDate, today).toInt()
-        return raw.coerceAtLeast(0)
+        if (today.isBefore(sowingDate)) return 0
+        return ChronoUnit.DAYS.between(sowingDate, today).toInt() + 1
+    }
+
+    /**
+     * Harvest date corresponding to [targetHarvestDays] when sowing date is Day 1.
+     * E.g. Day 36 is sowingDate + 35 days.
+     */
+    fun calculateHarvestDate(sowingDate: LocalDate, targetHarvestDays: Int): LocalDate {
+        val safeTarget = targetHarvestDays.coerceAtLeast(1)
+        return sowingDate.plusDays((safeTarget - 1).toLong())
     }
 
     fun calculateDaysRemaining(
@@ -41,8 +54,7 @@ object GrowthStageCalculator {
         targetHarvestDays: Int,
         today: LocalDate
     ): Int {
-        val safeTarget = targetHarvestDays.coerceAtLeast(1)
-        val harvestDate = sowingDate.plusDays(safeTarget.toLong())
+        val harvestDate = calculateHarvestDate(sowingDate, targetHarvestDays)
         return ChronoUnit.DAYS.between(today, harvestDate).toInt().coerceAtLeast(0)
     }
 

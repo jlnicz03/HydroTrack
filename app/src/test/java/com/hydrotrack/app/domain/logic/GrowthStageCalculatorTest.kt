@@ -11,8 +11,32 @@ import java.time.LocalDate
 class GrowthStageCalculatorTest {
 
     @Test
-    fun determineStage_defaultBoundaries_matchesSpec() {
-        assertEquals(GrowthStage.GERMINATION, GrowthStageCalculator.determineStage(0))
+    fun sowingDay_isDay1_andNextDayIsDay2() {
+        val sowDate = LocalDate.of(2026, 6, 20)
+
+        val day1 = GrowthStageCalculator.calculateProgress(
+            sowingDate = sowDate,
+            targetHarvestDays = 36,
+            today = sowDate
+        )
+        assertEquals(1, day1.daysElapsed)
+        assertEquals(35, day1.daysRemaining)
+        assertEquals(GrowthStage.GERMINATION, day1.stage)
+        assertFalse(day1.isReadyToHarvest)
+
+        val day2 = GrowthStageCalculator.calculateProgress(
+            sowingDate = sowDate,
+            targetHarvestDays = 36,
+            today = sowDate.plusDays(1)
+        )
+        assertEquals(2, day2.daysElapsed)
+        assertEquals(34, day2.daysRemaining)
+        assertEquals(GrowthStage.GERMINATION, day2.stage)
+    }
+
+    @Test
+    fun determineStage_defaultBoundaries_matches1BasedSpec() {
+        assertEquals(GrowthStage.GERMINATION, GrowthStageCalculator.determineStage(1))
         assertEquals(GrowthStage.GERMINATION, GrowthStageCalculator.determineStage(5))
 
         assertEquals(GrowthStage.SEEDLING, GrowthStageCalculator.determineStage(6))
@@ -41,12 +65,12 @@ class GrowthStageCalculatorTest {
     }
 
     @Test
-    fun calculateProgress_staggeredBatches_computesAccurateDaysAndReadiness() {
+    fun calculateProgress_staggeredBatches_computesAccurate1BasedDaysAndReadiness() {
         val today = LocalDate.of(2026, 6, 20)
 
-        // Batch A: sown 3 days ago (Germination)
+        // Batch A: sown 2 days ago -> Day 3 (Germination), 33 days left to Day 36
         val batchA = GrowthStageCalculator.calculateProgress(
-            sowingDate = today.minusDays(3),
+            sowingDate = today.minusDays(2),
             targetHarvestDays = 36,
             today = today
         )
@@ -55,9 +79,9 @@ class GrowthStageCalculatorTest {
         assertEquals(GrowthStage.GERMINATION, batchA.stage)
         assertFalse(batchA.isReadyToHarvest)
 
-        // Batch B: sown 10 days ago (Seedling / Plug - mirrors seeded sample batch)
+        // Batch B: sown 9 days ago -> Day 10 (Seedling / Plug), 26 days left
         val batchB = GrowthStageCalculator.calculateProgress(
-            sowingDate = today.minusDays(10),
+            sowingDate = today.minusDays(9),
             targetHarvestDays = 36,
             today = today
         )
@@ -66,9 +90,9 @@ class GrowthStageCalculatorTest {
         assertEquals(GrowthStage.SEEDLING, batchB.stage)
         assertFalse(batchB.isReadyToHarvest)
 
-        // Batch C: sown 22 days ago (Transplant / Vegetative)
+        // Batch C: sown 21 days ago -> Day 22 (Vegetative), 14 days left
         val batchC = GrowthStageCalculator.calculateProgress(
-            sowingDate = today.minusDays(22),
+            sowingDate = today.minusDays(21),
             targetHarvestDays = 36,
             today = today
         )
@@ -77,13 +101,13 @@ class GrowthStageCalculatorTest {
         assertEquals(GrowthStage.VEGETATIVE, batchC.stage)
         assertFalse(batchC.isReadyToHarvest)
 
-        // Batch D: sown 38 days ago (Harvest Ready, days remaining clamped to 0)
+        // Batch D: sown 35 days ago -> Day 36 (Harvest Ready, 0 days remaining)
         val batchD = GrowthStageCalculator.calculateProgress(
-            sowingDate = today.minusDays(38),
+            sowingDate = today.minusDays(35),
             targetHarvestDays = 36,
             today = today
         )
-        assertEquals(38, batchD.daysElapsed)
+        assertEquals(36, batchD.daysElapsed)
         assertEquals(0, batchD.daysRemaining)
         assertEquals(GrowthStage.HARVEST_READY, batchD.stage)
         assertEquals(1.0f, batchD.progressFraction, 0.0001f)
@@ -91,7 +115,7 @@ class GrowthStageCalculatorTest {
     }
 
     @Test
-    fun calculateProgress_futureSowingDate_clampsElapsedToZero() {
+    fun calculateProgress_futureSowingDate_returnsDay0AndCountsToHarvestDate() {
         val today = LocalDate.of(2026, 6, 20)
         val futureSow = today.plusDays(3)
 
@@ -101,7 +125,8 @@ class GrowthStageCalculatorTest {
             today = today
         )
         assertEquals(0, progress.daysElapsed)
-        assertEquals(39, progress.daysRemaining)
+        // Harvest date is futureSow + 35 = today + 38
+        assertEquals(38, progress.daysRemaining)
         assertEquals(GrowthStage.GERMINATION, progress.stage)
         assertFalse(progress.isReadyToHarvest)
     }

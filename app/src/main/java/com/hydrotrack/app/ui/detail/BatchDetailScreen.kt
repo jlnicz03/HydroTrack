@@ -250,8 +250,12 @@ fun BatchDetailScreen(
                                 StagePill(stage = progress.stage)
                             }
                             Spacer(modifier = Modifier.height(6.dp))
+                            val harvestDate = com.hydrotrack.app.domain.logic.GrowthStageCalculator.calculateHarvestDate(
+                                sowingDate = sowingDate,
+                                targetHarvestDays = batch.targetHarvestDays
+                            )
                             Text(
-                                text = "Sown ${DateTimeUtil.formatDate(sowingDate)} • Target harvest: ${DateTimeUtil.formatDate(sowingDate.plusDays(batch.targetHarvestDays.toLong()))}",
+                                text = "Sown ${DateTimeUtil.formatDate(sowingDate)} • Target harvest: ${DateTimeUtil.formatDate(harvestDate)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -261,7 +265,11 @@ fun BatchDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Day ${progress.daysElapsed} elapsed",
+                                    text = if (progress.daysElapsed == 0) {
+                                        "Starts ${DateTimeUtil.formatShortDate(sowingDate)}"
+                                    } else {
+                                        "Day ${progress.daysElapsed} of ${batch.targetHarvestDays}"
+                                    },
                                     style = MaterialTheme.typography.labelLarge
                                 )
                                 Text(

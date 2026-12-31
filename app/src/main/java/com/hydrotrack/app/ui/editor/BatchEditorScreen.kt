@@ -372,7 +372,7 @@ fun BatchEditorScreen(
                         Column {
                             Text("Growth Stage Boundaries", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "Germ 0–${state.germinationEndDayInput} • Plug –${state.seedlingEndDayInput} • Veg –${state.vegetativeEndDayInput}",
+                                text = "Germ 1–${state.germinationEndDayInput} • Plug –${state.seedlingEndDayInput} • Veg –${state.vegetativeEndDayInput}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

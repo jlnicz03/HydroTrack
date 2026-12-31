@@ -336,7 +336,11 @@ private fun BatchCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Day ${item.progress.daysElapsed} of ${item.batch.targetHarvestDays}",
+                    text = if (item.progress.daysElapsed == 0) {
+                        "Starts ${DateTimeUtil.formatShortDate(item.sowingDate)}"
+                    } else {
+                        "Day ${item.progress.daysElapsed} of ${item.batch.targetHarvestDays}"
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )

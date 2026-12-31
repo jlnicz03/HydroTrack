@@ -22,7 +22,7 @@ import com.hydrotrack.app.data.local.entity.TaskEntity
         NutrientLogEntity::class,
         NutrientFormulaEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class HydroTrackDatabase : RoomDatabase() {
@@ -71,6 +71,19 @@ abstract class HydroTrackDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Convert 0-based auto-generated milestones to 1-based (sowing date = Day 1)
+                db.execSQL(
+                    "UPDATE tasks SET dueDateEpochDay = dueDateEpochDay - 1 " +
+                        "WHERE isCustom = 0 AND isCompleted = 0 AND dayOffset IS NOT NULL AND dayOffset > 0"
+                )
+                db.execSQL(
+                    "UPDATE tasks SET dayOffset = 1 WHERE isCustom = 0 AND dayOffset = 0"
+                )
+            }
+        }
+
         @Volatile
         private var instance: HydroTrackDatabase? = null
 
@@ -81,7 +94,7 @@ abstract class HydroTrackDatabase : RoomDatabase() {
                     HydroTrackDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }
