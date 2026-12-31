@@ -2,11 +2,14 @@ package com.hydrotrack.app.data.repository
 
 import com.hydrotrack.app.data.local.SettingsDataStore
 import com.hydrotrack.app.data.local.dao.BatchDao
+import com.hydrotrack.app.data.local.dao.NutrientFormulaDao
 import com.hydrotrack.app.data.local.dao.NutrientLogDao
 import com.hydrotrack.app.data.local.dao.TaskDao
 import com.hydrotrack.app.data.local.entity.BatchEntity
+import com.hydrotrack.app.data.local.entity.NutrientFormulaEntity
 import com.hydrotrack.app.data.local.entity.NutrientLogEntity
 import com.hydrotrack.app.data.local.entity.TaskEntity
+import com.hydrotrack.app.domain.logic.DefaultLettuceFormulas
 import com.hydrotrack.app.domain.logic.MilestoneGenerator
 import com.hydrotrack.app.domain.logic.StageConfig
 import com.hydrotrack.app.domain.model.NutrientActionType
@@ -28,11 +31,13 @@ class HydroTrackRepository(
     private val batchDao: BatchDao,
     private val taskDao: TaskDao,
     private val nutrientLogDao: NutrientLogDao,
+    private val nutrientFormulaDao: NutrientFormulaDao,
     private val settingsDataStore: SettingsDataStore
 ) {
     val batchesFlow: Flow<List<BatchEntity>> = batchDao.observeAllBatches()
     val allTasksFlow: Flow<List<TaskEntity>> = taskDao.observeAllTasks()
     val allNutrientLogsFlow: Flow<List<NutrientLogEntity>> = nutrientLogDao.observeAllLogs()
+    val nutrientFormulasFlow: Flow<List<NutrientFormulaEntity>> = nutrientFormulaDao.observeAllFormulas()
     val settingsFlow: Flow<UserSettings> = settingsDataStore.settingsFlow
 
     fun observeBatch(batchId: Long): Flow<BatchEntity?> = batchDao.observeBatchById(batchId)
@@ -223,6 +228,37 @@ class HydroTrackRepository(
 
     suspend fun deleteNutrientLog(logId: Long) {
         nutrientLogDao.deleteById(logId)
+    }
+
+    suspend fun ensureDefaultNutrientFormulas() {
+        if (nutrientFormulaDao.getCount() == 0) {
+            nutrientFormulaDao.insertAll(DefaultLettuceFormulas.allDefaults())
+        }
+    }
+
+    suspend fun saveNutrientFormula(formula: NutrientFormulaEntity): Long {
+        return if (formula.id == 0L) {
+            val nextOrder = nutrientFormulaDao.getCount()
+            nutrientFormulaDao.insert(formula.copy(sortOrder = nextOrder))
+        } else {
+            nutrientFormulaDao.update(formula)
+            formula.id
+        }
+    }
+
+    suspend fun deleteNutrientFormula(formulaId: Long) {
+        nutrientFormulaDao.deleteById(formulaId)
+    }
+
+    suspend fun resetNutrientFormulaToDefault(formula: NutrientFormulaEntity): Boolean {
+        val defaultFormula = DefaultLettuceFormulas.defaultByKey(formula.presetKey) ?: return false
+        nutrientFormulaDao.update(
+            defaultFormula.copy(
+                id = formula.id,
+                sortOrder = formula.sortOrder
+            )
+        )
+        return true
     }
 
     suspend fun setRemindersEnabled(enabled: Boolean) {

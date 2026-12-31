@@ -124,7 +124,10 @@ fun HydroTrackApp(repository: HydroTrackRepository) {
             }
 
             composable(BottomTab.Calculator.route) {
-                CalculatorScreen()
+                val vm: com.hydrotrack.app.ui.calculator.CalculatorViewModel = viewModel(
+                    factory = com.hydrotrack.app.ui.calculator.CalculatorViewModel.factory(repository)
+                )
+                CalculatorScreen(viewModel = vm)
             }
 
             composable(BottomTab.Settings.route) {

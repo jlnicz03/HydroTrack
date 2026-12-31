@@ -20,6 +20,7 @@ class AppContainer(context: Context) {
         batchDao = database.batchDao(),
         taskDao = database.taskDao(),
         nutrientLogDao = database.nutrientLogDao(),
+        nutrientFormulaDao = database.nutrientFormulaDao(),
         settingsDataStore = settingsDataStore
     )
 }
@@ -37,6 +38,7 @@ class HydroTrackApplication : Application() {
 
         appScope.launch {
             container.repository.seedInitialSampleDataIfNeeded()
+            container.repository.ensureDefaultNutrientFormulas()
             val settings = container.repository.getSettings()
             if (settings.remindersEnabled) {
                 ReminderScheduler.scheduleDailyReminder(

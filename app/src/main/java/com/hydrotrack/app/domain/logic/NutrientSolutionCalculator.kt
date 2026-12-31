@@ -1,5 +1,7 @@
 package com.hydrotrack.app.domain.logic
 
+import com.hydrotrack.app.data.local.entity.NutrientFormulaEntity
+
 enum class VolumeUnit(
     val displayName: String,
     val shortLabel: String,
@@ -9,9 +11,9 @@ enum class VolumeUnit(
     US_GALLONS("US Gallons", "gal", 3.78541)
 }
 
-enum class DosageUnit(val symbol: String) {
-    GRAMS("g"),
-    MILLILITERS("mL")
+enum class DosageUnit(val symbol: String, val perLiterLabel: String) {
+    GRAMS("g", "g/L"),
+    MILLILITERS("mL", "mL/L")
 }
 
 enum class FeedingStrength(
@@ -23,7 +25,7 @@ enum class FeedingStrength(
     SEEDLING("Seedling (50%)", "50%", 0.50, "Days 6–14 • EC ~0.6–0.7"),
     EARLY_VEG("Early Veg (75%)", "75%", 0.75, "Transplant • EC ~0.9–1.0"),
     FULL_LETTUCE("Lettuce Full (100%)", "100%", 1.00, "Vegetative • EC ~1.2–1.4"),
-    STRONG("Strong / Mature (120%)", "120%", 1.20, "Mature / Heavy • EC ~1.5–1.6")
+    STRONG("Mature / Strong (120%)", "120%", 1.20, "Final stretch • EC ~1.4–1.6")
 }
 
 data class NutrientIngredientSpec(
@@ -32,166 +34,6 @@ data class NutrientIngredientSpec(
     val unit: DosageUnit,
     val stepOrder: Int,
     val note: String
-)
-
-enum class NutrientFormulaPreset(
-    val displayName: String,
-    val shortLabel: String,
-    val subtitle: String,
-    val targetPhRange: String,
-    val targetEcRange: String,
-    val mixingWarning: String,
-    val ingredients: List<NutrientIngredientSpec>
-) {
-    MASTERBLEND_LETTUCE(
-        displayName = "MasterBlend 4-18-38 (Lettuce 2:2:1)",
-        shortLabel = "MasterBlend",
-        subtitle = "Dry 3-part kit • 2.0g : 2.0g : 1.0g per US gal",
-        targetPhRange = "5.5 – 6.5",
-        targetEcRange = "1.0 – 1.4 mS/cm",
-        mixingWarning = "Dissolve each dry salt completely in water one at a time. Always add Calcium Nitrate LAST to prevent calcium precipitation.",
-        ingredients = listOf(
-            NutrientIngredientSpec(
-                name = "MasterBlend 4-18-38",
-                perLiterAtFullStrength = 2.0 / 3.78541,
-                unit = DosageUnit.GRAMS,
-                stepOrder = 1,
-                note = "Dissolve completely in water first"
-            ),
-            NutrientIngredientSpec(
-                name = "Epsom Salt (Magnesium Sulfate)",
-                perLiterAtFullStrength = 1.0 / 3.78541,
-                unit = DosageUnit.GRAMS,
-                stepOrder = 2,
-                note = "Add second and stir until dissolved"
-            ),
-            NutrientIngredientSpec(
-                name = "Calcium Nitrate (15.5-0-0)",
-                perLiterAtFullStrength = 2.0 / 3.78541,
-                unit = DosageUnit.GRAMS,
-                stepOrder = 3,
-                note = "Add last and stir thoroughly"
-            )
-        )
-    ),
-    NUTRIHYDRO_SUPER(
-        displayName = "NutriHydro Lettuce (Super Conc. 1 mL/L)",
-        shortLabel = "NutriHydro 1mL",
-        subtitle = "Liquid A+B • 1.0 mL Part A + 1.0 mL Part B per Liter",
-        targetPhRange = "5.5 – 6.0",
-        targetEcRange = "1.2 – 1.4 mS/cm",
-        mixingWarning = "Never mix undiluted Part A and Part B directly together. Dilute Part A into water first, stir well, then add Part B.",
-        ingredients = listOf(
-            NutrientIngredientSpec(
-                name = "NutriHydro Part A (Grow)",
-                perLiterAtFullStrength = 1.0,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 1,
-                note = "Measure into water first and stir"
-            ),
-            NutrientIngredientSpec(
-                name = "NutriHydro Part B (Bloom)",
-                perLiterAtFullStrength = 1.0,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 2,
-                note = "Add second, stir well, then check EC & pH"
-            )
-        )
-    ),
-    NUTRIHYDRO_CLASSIC(
-        displayName = "NutriHydro Lettuce (Classic / Shake Pack 1.6 mL/L)",
-        shortLabel = "NutriHydro 1.6mL",
-        subtitle = "Liquid A+B • 1.6 mL Grow + 1.6 mL Bloom per Liter (~850 PPM)",
-        targetPhRange = "5.5 – 6.5",
-        targetEcRange = "1.2 – 1.5 mS/cm",
-        mixingWarning = "Use separate syringes or rinse between parts. Stir Grow solution completely into water before adding Bloom solution.",
-        ingredients = listOf(
-            NutrientIngredientSpec(
-                name = "NutriHydro Grow Solution (Part A)",
-                perLiterAtFullStrength = 1.6,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 1,
-                note = "Pour into water first and stir thoroughly"
-            ),
-            NutrientIngredientSpec(
-                name = "NutriHydro Bloom Solution (Part B)",
-                perLiterAtFullStrength = 1.6,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 2,
-                note = "Add second and verify TDS / pH"
-            )
-        )
-    ),
-    SNAP_HYDROPONICS(
-        displayName = "SNAP Hydroponics (UPLB A+B)",
-        shortLabel = "SNAP (UPLB)",
-        subtitle = "Liquid A+B • 2.5 mL SNAP A + 2.5 mL SNAP B per Liter (25 mL / 10 L)",
-        targetPhRange = "5.5 – 6.5",
-        targetEcRange = "1.0 – 1.4 mS/cm",
-        mixingWarning = "Add SNAP A to water and stir well before adding SNAP B. Keep Kratky water level ~1–2 cm touching the bottom of the plug cup.",
-        ingredients = listOf(
-            NutrientIngredientSpec(
-                name = "SNAP A Solution",
-                perLiterAtFullStrength = 2.5,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 1,
-                note = "Add to water first and stir well"
-            ),
-            NutrientIngredientSpec(
-                name = "SNAP B Solution",
-                perLiterAtFullStrength = 2.5,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 2,
-                note = "Add second and stir thoroughly"
-            )
-        )
-    ),
-    GH_FLORA_SERIES(
-        displayName = "GH FloraSeries (Lettuce / Mild Veg)",
-        shortLabel = "GH FloraSeries",
-        subtitle = "Liquid 3-part • Micro 1.25 : Gro 1.25 : Bloom 0.65 mL/L",
-        targetPhRange = "5.5 – 6.5",
-        targetEcRange = "1.0 – 1.4 mS/cm",
-        mixingWarning = "Always add FloraMicro to fresh water FIRST before FloraGro and FloraBloom to avoid nutrient lockout.",
-        ingredients = listOf(
-            NutrientIngredientSpec(
-                name = "FloraMicro",
-                perLiterAtFullStrength = 1.25,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 1,
-                note = "Always add to water first and stir"
-            ),
-            NutrientIngredientSpec(
-                name = "FloraGro",
-                perLiterAtFullStrength = 1.25,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 2,
-                note = "Add second and stir"
-            ),
-            NutrientIngredientSpec(
-                name = "FloraBloom",
-                perLiterAtFullStrength = 0.65,
-                unit = DosageUnit.MILLILITERS,
-                stepOrder = 3,
-                note = "Add last, stir, and balance pH"
-            )
-        )
-    ),
-    CUSTOM(
-        displayName = "Custom Nutrient Recipe",
-        shortLabel = "Custom",
-        subtitle = "Enter your own per-liter dose for Part A, Part B, and optional Part C",
-        targetPhRange = "5.5 – 6.5",
-        targetEcRange = "Check brand label",
-        mixingWarning = "Dissolve or dilute each part into water separately, stirring well between additions before measuring pH and EC.",
-        ingredients = emptyList()
-    )
-}
-
-data class CustomIngredientInput(
-    val name: String,
-    val perLiterRate: Double,
-    val unit: DosageUnit
 )
 
 data class CalculatedIngredient(
@@ -204,10 +46,122 @@ data class CalculatedIngredient(
 
 data class NutrientMixResult(
     val volumeLiters: Double,
-    val formula: NutrientFormulaPreset,
+    val formulaName: String,
     val strength: FeedingStrength,
-    val ingredients: List<CalculatedIngredient>
+    val ingredients: List<CalculatedIngredient>,
+    val targetPhRange: String,
+    val targetEcRange: String,
+    val mixingWarning: String
 )
+
+object DefaultLettuceFormulas {
+    const val KEY_MASTERBLEND_8_15_36 = "masterblend_8_15_36_lettuce"
+    const val KEY_NUTRIHYDRO_SUPER = "nutrihydro_lettuce_1ml"
+    const val KEY_NUTRIHYDRO_CLASSIC = "nutrihydro_lettuce_1_6ml"
+    const val KEY_SNAP_LETTUCE = "snap_lettuce_ab"
+    const val KEY_GH_FLORA_LETTUCE = "gh_flora_lettuce"
+
+    fun allDefaults(): List<NutrientFormulaEntity> = listOf(
+        NutrientFormulaEntity(
+            presetKey = KEY_MASTERBLEND_8_15_36,
+            name = "MasterBlend 8-15-36 (Lettuce Formula)",
+            shortLabel = "MasterBlend 8-15-36",
+            dosageUnit = DosageUnit.GRAMS.name,
+            part1Name = "MasterBlend 8-15-36 Lettuce",
+            part1PerLiter = 0.60,
+            part1Note = "Dissolve completely in water first",
+            part2Name = "Epsom Salt (Magnesium Sulfate)",
+            part2PerLiter = 0.37,
+            part2Note = "Add second and stir until fully dissolved",
+            part3Name = "Calcium Nitrate (15.5-0-0)",
+            part3PerLiter = 0.65,
+            part3Note = "Add LAST — never mix dry with MasterBlend or Epsom",
+            targetPhRange = "5.5 – 6.5",
+            targetEcRange = "1.2 – 1.4 mS/cm",
+            mixingWarning = "MasterBlend 8-15-36 Lettuce (~150 ppm N): Dissolve 8-15-36 first, Epsom Salt second, and Calcium Nitrate LAST to prevent calcium lockout.",
+            sortOrder = 0
+        ),
+        NutrientFormulaEntity(
+            presetKey = KEY_NUTRIHYDRO_SUPER,
+            name = "NutriHydro Lettuce (Super Conc. 1 mL/L)",
+            shortLabel = "NutriHydro 1mL",
+            dosageUnit = DosageUnit.MILLILITERS.name,
+            part1Name = "NutriHydro Part A (Lettuce Grow)",
+            part1PerLiter = 1.00,
+            part1Note = "Add to water first and stir thoroughly",
+            part2Name = "NutriHydro Part B (Lettuce Bloom)",
+            part2PerLiter = 1.00,
+            part2Note = "Add second, stir well, then check EC & pH",
+            part3Name = "",
+            part3PerLiter = 0.0,
+            part3Note = "",
+            targetPhRange = "5.5 – 6.0",
+            targetEcRange = "1.2 – 1.4 mS/cm",
+            mixingWarning = "Never mix undiluted NutriHydro Part A and Part B together. Dilute Part A in water first, stir well, then add Part B.",
+            sortOrder = 1
+        ),
+        NutrientFormulaEntity(
+            presetKey = KEY_NUTRIHYDRO_CLASSIC,
+            name = "NutriHydro Lettuce (Shake Pack 1.6 mL/L)",
+            shortLabel = "NutriHydro 1.6mL",
+            dosageUnit = DosageUnit.MILLILITERS.name,
+            part1Name = "NutriHydro Grow Solution (Part A)",
+            part1PerLiter = 1.60,
+            part1Note = "Pour into water first and stir thoroughly",
+            part2Name = "NutriHydro Bloom Solution (Part B)",
+            part2PerLiter = 1.60,
+            part2Note = "Add second and verify TDS (~850 ppm) & pH",
+            part3Name = "",
+            part3PerLiter = 0.0,
+            part3Note = "",
+            targetPhRange = "5.5 – 6.5",
+            targetEcRange = "1.2 – 1.5 mS/cm",
+            mixingWarning = "Use separate syringes or rinse between parts. Stir Grow solution completely into water before adding Bloom solution.",
+            sortOrder = 2
+        ),
+        NutrientFormulaEntity(
+            presetKey = KEY_SNAP_LETTUCE,
+            name = "SNAP Hydroponics (Lettuce Formula)",
+            shortLabel = "SNAP Lettuce",
+            dosageUnit = DosageUnit.MILLILITERS.name,
+            part1Name = "SNAP A (Lettuce)",
+            part1PerLiter = 2.50,
+            part1Note = "Mix into water first and stir well (25 mL / 10 L)",
+            part2Name = "SNAP B (Lettuce)",
+            part2PerLiter = 2.50,
+            part2Note = "Add SNAP B second and stir thoroughly",
+            part3Name = "",
+            part3PerLiter = 0.0,
+            part3Note = "",
+            targetPhRange = "5.5 – 6.5",
+            targetEcRange = "1.0 – 1.4 mS/cm",
+            mixingWarning = "Add SNAP A to water and stir well before adding SNAP B. Keep Kratky solution ~1–2 cm touching the bottom of the plug cup.",
+            sortOrder = 3
+        ),
+        NutrientFormulaEntity(
+            presetKey = KEY_GH_FLORA_LETTUCE,
+            name = "GH FloraSeries (Lettuce Formula)",
+            shortLabel = "GH Flora Lettuce",
+            dosageUnit = DosageUnit.MILLILITERS.name,
+            part1Name = "FloraMicro",
+            part1PerLiter = 1.25,
+            part1Note = "Always add FloraMicro to fresh water FIRST",
+            part2Name = "FloraGro",
+            part2PerLiter = 1.25,
+            part2Note = "Add second and stir well",
+            part3Name = "FloraBloom",
+            part3PerLiter = 0.65,
+            part3Note = "Add last, stir, and balance pH",
+            targetPhRange = "5.5 – 6.5",
+            targetEcRange = "1.0 – 1.4 mS/cm",
+            mixingWarning = "Always add FloraMicro to fresh water FIRST before FloraGro and FloraBloom to prevent nutrient lockout.",
+            sortOrder = 4
+        )
+    )
+
+    fun defaultByKey(presetKey: String?): NutrientFormulaEntity? =
+        presetKey?.let { key -> allDefaults().firstOrNull { it.presetKey == key } }
+}
 
 object NutrientSolutionCalculator {
 
@@ -216,14 +170,14 @@ object NutrientSolutionCalculator {
         return volume * unit.litersPerUnit
     }
 
-    fun calculatePreset(
-        formula: NutrientFormulaPreset,
+    fun calculateForFormula(
+        formula: NutrientFormulaEntity,
         volume: Double,
         volumeUnit: VolumeUnit = VolumeUnit.LITERS,
         strength: FeedingStrength = FeedingStrength.FULL_LETTUCE
     ): NutrientMixResult {
         val liters = toLiters(volume, volumeUnit)
-        val calculated = formula.ingredients
+        val calculated = formula.toIngredientSpecs()
             .sortedBy { it.stepOrder }
             .map { spec ->
                 CalculatedIngredient(
@@ -237,36 +191,12 @@ object NutrientSolutionCalculator {
 
         return NutrientMixResult(
             volumeLiters = liters,
-            formula = formula,
+            formulaName = formula.name,
             strength = strength,
-            ingredients = calculated
-        )
-    }
-
-    fun calculateCustom(
-        volume: Double,
-        volumeUnit: VolumeUnit = VolumeUnit.LITERS,
-        strength: FeedingStrength = FeedingStrength.FULL_LETTUCE,
-        parts: List<CustomIngredientInput>
-    ): NutrientMixResult {
-        val liters = toLiters(volume, volumeUnit)
-        val calculated = parts
-            .filter { it.name.isNotBlank() && it.perLiterRate > 0.0 }
-            .mapIndexed { index, part ->
-                CalculatedIngredient(
-                    name = part.name.trim(),
-                    amount = liters * part.perLiterRate * strength.multiplier,
-                    unit = part.unit,
-                    stepOrder = index + 1,
-                    note = "Add step ${index + 1} to water and stir thoroughly"
-                )
-            }
-
-        return NutrientMixResult(
-            volumeLiters = liters,
-            formula = NutrientFormulaPreset.CUSTOM,
-            strength = strength,
-            ingredients = calculated
+            ingredients = calculated,
+            targetPhRange = formula.targetPhRange,
+            targetEcRange = formula.targetEcRange,
+            mixingWarning = formula.mixingWarning
         )
     }
 }

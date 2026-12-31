@@ -7,9 +7,11 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.hydrotrack.app.data.local.dao.BatchDao
+import com.hydrotrack.app.data.local.dao.NutrientFormulaDao
 import com.hydrotrack.app.data.local.dao.NutrientLogDao
 import com.hydrotrack.app.data.local.dao.TaskDao
 import com.hydrotrack.app.data.local.entity.BatchEntity
+import com.hydrotrack.app.data.local.entity.NutrientFormulaEntity
 import com.hydrotrack.app.data.local.entity.NutrientLogEntity
 import com.hydrotrack.app.data.local.entity.TaskEntity
 
@@ -17,15 +19,17 @@ import com.hydrotrack.app.data.local.entity.TaskEntity
     entities = [
         BatchEntity::class,
         TaskEntity::class,
-        NutrientLogEntity::class
+        NutrientLogEntity::class,
+        NutrientFormulaEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class HydroTrackDatabase : RoomDatabase() {
     abstract fun batchDao(): BatchDao
     abstract fun taskDao(): TaskDao
     abstract fun nutrientLogDao(): NutrientLogDao
+    abstract fun nutrientFormulaDao(): NutrientFormulaDao
 
     companion object {
         private const val DATABASE_NAME = "hydrotrack.db"
@@ -35,6 +39,35 @@ abstract class HydroTrackDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE batches ADD COLUMN seedsSown INTEGER")
                 db.execSQL("ALTER TABLE batches ADD COLUMN germinatedCount INTEGER")
                 db.execSQL("ALTER TABLE batches ADD COLUMN healthySeedlingsCount INTEGER")
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `nutrient_formulas` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `presetKey` TEXT,
+                        `name` TEXT NOT NULL,
+                        `shortLabel` TEXT NOT NULL,
+                        `dosageUnit` TEXT NOT NULL,
+                        `part1Name` TEXT NOT NULL,
+                        `part1PerLiter` REAL NOT NULL,
+                        `part1Note` TEXT NOT NULL,
+                        `part2Name` TEXT NOT NULL,
+                        `part2PerLiter` REAL NOT NULL,
+                        `part2Note` TEXT NOT NULL,
+                        `part3Name` TEXT NOT NULL,
+                        `part3PerLiter` REAL NOT NULL,
+                        `part3Note` TEXT NOT NULL,
+                        `targetPhRange` TEXT NOT NULL,
+                        `targetEcRange` TEXT NOT NULL,
+                        `mixingWarning` TEXT NOT NULL,
+                        `sortOrder` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
             }
         }
 
@@ -48,7 +81,7 @@ abstract class HydroTrackDatabase : RoomDatabase() {
                     HydroTrackDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }
